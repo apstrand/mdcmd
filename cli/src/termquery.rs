@@ -137,7 +137,7 @@ where
 /// A trailing Device Status Report (`CSI 5n`) guarantees some reply so terminals that
 /// don't implement XTVERSION don't leave us waiting out the full timeout.
 pub fn is_wezterm() -> bool {
-    let (start, escape, end) = ratatui_image::picker::cap_parser::Parser::tmux_start_escape_end(is_tmux());
+    let (start, escape, end) = ratatui_image::picker::cap_parser::tmux_start_escape_end(is_tmux());
     let query = format!("{start}{escape}[>q{escape}[5n{end}");
 
     query_stdio(

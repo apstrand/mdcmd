@@ -114,13 +114,13 @@ fn debug_image() {
 
     let mut picker_background = None;
     match picker {
-        Ok(p) => {
+        Ok((p, capabilities)) => {
             println!("protocol_type={:?}", p.protocol_type());
             println!("font_size={:?}", p.font_size());
-            println!("capabilities={:?}", p.capabilities());
-            picker_background = p.capabilities().iter().find_map(|cap| {
-                if let ratatui_image::picker::Capability::Background(r, g, b) = cap {
-                    Some((*r, *g, *b))
+            println!("capabilities={capabilities:?}");
+            picker_background = capabilities.iter().find_map(|cap| {
+                if let ratatui_image::picker::Capability::Background(r, g, b) = *cap {
+                    Some((r, g, b))
                 } else {
                     None
                 }

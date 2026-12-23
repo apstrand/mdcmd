@@ -241,31 +241,24 @@ impl AppState {
         // where a slow reply (e.g. over SSH) arrives after its own query gave up and gets
         // consumed by this one's parser instead, which was breaking image-protocol
         // detection over SSH.
-        let mut image_picker = ratatui_image::picker::Picker::from_query_stdio_with_options(
-            ratatui_image::picker::cap_parser::QueryStdioOptions {
-                terminal_background_color_osc: true,
-                ..Default::default()
-            },
-        )
-        .unwrap_or_else(|_| ratatui_image::picker::Picker::halfblocks());
-        // WezTerm's Kitty support has gaps in "virtual placement" (the unicode-placeholder
-        // mode ratatui-image's Kitty renderer relies on) that only show up once the bytes
-        // are relayed through SSH rather than written straight into a locally-attached
-        // pty. ratatui-image already knows to prefer the (more reliable, here) iTerm2
-        // protocol for WezTerm, but only detects it via WEZTERM_EXECUTABLE/TERM_PROGRAM,
-        // which don't survive into a remote shell. Cross-check with a live terminal query
-        // (transport-agnostic) and override when they disagree.
-        if image_picker.protocol_type() == ratatui_image::picker::ProtocolType::Kitty
-            && crate::termquery::is_wezterm()
-        {
-            image_picker.set_protocol_type(ratatui_image::picker::ProtocolType::Iterm2);
-        }
-        let bg_rgb = image_picker
-            .capabilities()
+        //
+        // WezTerm answers the Kitty query but its unicode-placeholder support (which
+        // ratatui-image's Kitty renderer relies on) breaks over SSH; ratatui-image
+        // detects it by XTVERSION, a live query that survives SSH and tmux, and falls
+        // back to iTerm2 on its own.
+        let (image_picker, capabilities) =
+            ratatui_image::picker::Picker::from_query_stdio_with_options(
+                ratatui_image::picker::cap_parser::QueryStdioOptions {
+                    terminal_background_color_osc: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap_or_else(|_| (ratatui_image::picker::Picker::halfblocks(), Vec::new()));
+        let bg_rgb = capabilities
             .iter()
             .find_map(|cap| {
-                if let ratatui_image::picker::Capability::Background(r, g, b) = cap {
-                    Some((*r, *g, *b))
+                if let ratatui_image::picker::Capability::Background(r, g, b) = *cap {
+                    Some((r, g, b))
                 } else {
                     None
                 }
@@ -3921,5 +3914,68 @@ pub fn symbol_to_digit(c: char) -> Option<char> {
         '*' => Some('8'),
         '(' => Some('9'),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod sliced_image_tests {
+    use super::*;
+    use ratatui::buffer::Buffer;
+    use ratatui::widgets::Widget;
+    use ratatui::layout::Size;
+    use ratatui_image::picker::Picker;
+
+    /// A `SlicedProtocol::Sliced` (the per-row variant iTerm2 uses) with one
+    /// solid-color row per slice, so each rendered row is identifiable.
+    fn sliced_rows(rows: u16, width: u16) -> SlicedProtocol {
+        let picker = Picker::halfblocks();
+        let font = picker.font_size();
+        let slices = (0..rows)
+            .map(|i| {
+                let img = image::RgbImage::from_pixel(
+                    (width * font.width) as u32,
+                    font.height as u32,
+                    image::Rgb([10 * i as u8 + 20, 0, 0]),
+                );
+                picker
+                    .new_protocol(img.into(), Size::new(width, 1), Resize::Fit(None))
+                    .unwrap()
+            })
+            .collect();
+        SlicedProtocol::Sliced(slices)
+    }
+
+    /// An image taller than the viewport, scrolled so it's cut off at both the
+    /// top and the bottom, must not draw past the bottom of the viewport.
+    /// ratatui-image 11.0.6/12.0.0 drew `min(skip, drop)` extra rows there
+    /// (fixed upstream in 13.0.0-rc.3).
+    #[test]
+    fn mid_scroll_image_stays_inside_viewport() {
+        let protocol = sliced_rows(10, 4);
+        let viewport = Rect::new(0, 2, 4, 4);
+        let mut buf = Buffer::empty(Rect::new(0, 0, 4, 12));
+
+        // Scrolled down 3 rows: rows 3..7 of the 10 are visible.
+        SlicedImage::new(&protocol, SignedPosition::from((0, -3))).render(viewport, &mut buf);
+
+        let blank = Buffer::empty(Rect::new(0, 0, 4, 1));
+        for y in (0..viewport.top()).chain(viewport.bottom()..buf.area.height) {
+            for x in 0..buf.area.width {
+                assert_eq!(buf[(x, y)], blank[(0, 0)], "image drawn outside viewport at row {y}");
+            }
+        }
+        for y in viewport.top()..viewport.bottom() {
+            let expected = 10 * (y - viewport.top() + 3) as u8 + 20;
+            let bg = buf[(0, y)].bg;
+            let fg = buf[(0, y)].fg;
+            let red = |c: ratatui::style::Color| match c {
+                ratatui::style::Color::Rgb(r, _, _) => Some(r),
+                _ => None,
+            };
+            assert!(
+                red(bg) == Some(expected) || red(fg) == Some(expected),
+                "row {y}: expected image row with red={expected}, got fg={fg:?} bg={bg:?}"
+            );
+        }
     }
 }
