@@ -2484,7 +2484,7 @@ impl AppState {
             let is_selected = i == self.workspace_index && self.active_section == ActiveSection::Workspaces;
             
             let style = if is_selected {
-                Style::default().bg(accent_color).fg(Color::White)
+                Style::default().bg(accent_color).fg(self.palette.on_accent)
             } else {
                 Style::default().fg(text_primary_color)
             };
@@ -2530,7 +2530,7 @@ impl AppState {
                     .unwrap_or(false);
 
                 let style = if is_selected {
-                    Style::default().bg(accent_color).fg(Color::White)
+                    Style::default().bg(accent_color).fg(self.palette.on_accent)
                 } else if is_currently_open {
                     Style::default().bg(self.palette.open_bg).fg(accent_color).add_modifier(Modifier::BOLD)
                 } else {
@@ -2582,7 +2582,7 @@ impl AppState {
                         .unwrap_or(false);
 
                     let style = if is_selected {
-                        Style::default().bg(accent_color).fg(Color::White)
+                        Style::default().bg(accent_color).fg(self.palette.on_accent)
                     } else if is_currently_open {
                         Style::default().bg(self.palette.open_bg).fg(accent_color).add_modifier(Modifier::BOLD)
                     } else {
@@ -2619,7 +2619,7 @@ impl AppState {
                         .unwrap_or(false);
 
                     let style = if is_selected {
-                        Style::default().bg(accent_color).fg(Color::White)
+                        Style::default().bg(accent_color).fg(self.palette.on_accent)
                     } else if is_currently_open {
                         Style::default().bg(self.palette.open_bg).fg(accent_color).add_modifier(Modifier::BOLD)
                     } else {
@@ -2892,7 +2892,7 @@ impl AppState {
             let msg_span = Span::styled(format!("  ✅ {} ", msg), Style::default().bg(help_bg).fg(accent_color).add_modifier(Modifier::BOLD));
             f.render_widget(Paragraph::new(Line::from(vec![msg_span])).style(Style::default().bg(help_bg)), main_chunks[1]);
         } else if let Some(ref err) = self.error {
-            let error_span = Span::styled(format!("  ⚠️ Error: {} ", err), Style::default().bg(Color::Red).fg(Color::White).add_modifier(Modifier::BOLD));
+            let error_span = Span::styled(format!("  ⚠️ Error: {} ", err), Style::default().bg(self.palette.error_bg).fg(self.palette.on_accent).add_modifier(Modifier::BOLD));
             f.render_widget(Paragraph::new(Line::from(vec![error_span])).style(Style::default().bg(help_bg)), main_chunks[1]);
         } else if let Some(ref query) = self.view_search_query {
             let count = self.view_search_matches.len();
@@ -3492,7 +3492,7 @@ impl AppState {
         ])];
 
         let status_style = if status.is_outdated() {
-            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
+            Style::default().fg(self.palette.warning).add_modifier(Modifier::BOLD)
         } else {
             dim
         };

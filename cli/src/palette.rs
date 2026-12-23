@@ -11,6 +11,12 @@ pub struct Palette {
     pub text_dimmed: Color,
     pub accent: Color,
     pub accent_soft: Color,
+    /// Text drawn on an `accent` background (the selection cursor). An RGB
+    /// value, not `Color::White`: light terminal themes often remap ANSI
+    /// white to a dark color, which made the cursor dark-on-blue.
+    pub on_accent: Color,
+    pub error_bg: Color,
+    pub warning: Color,
     pub open_bg: Color,
     pub code: Color,
     pub code_bg: Color,
@@ -35,6 +41,9 @@ impl Palette {
                 text_dimmed: Color::Rgb(80, 100, 120),       // Unselectable files
                 accent: Color::Rgb(37, 99, 235),             // Vibrant blue accent
                 accent_soft: Color::Rgb(219, 234, 254),      // Light blue highlight background
+                on_accent: Color::Rgb(255, 255, 255),
+                error_bg: Color::Rgb(220, 38, 38),
+                warning: Color::Rgb(194, 65, 12),            // Orange, readable on white
                 open_bg: Color::Rgb(239, 246, 255),          // Lightest blue tint
                 code: Color::Rgb(180, 83, 9),                // Amber/brown code text
                 code_bg: Color::Rgb(241, 245, 249),          // Soft gray code background
@@ -54,6 +63,9 @@ impl Palette {
                 text_dimmed: Color::Rgb(140, 150, 160),
                 accent: Color::Rgb(59, 130, 246),
                 accent_soft: Color::Rgb(30, 58, 138),
+                on_accent: Color::Rgb(255, 255, 255),
+                error_bg: Color::Rgb(185, 28, 28),
+                warning: Color::Rgb(251, 191, 36),
                 open_bg: Color::Rgb(15, 32, 66),
                 code: Color::Rgb(251, 191, 36),
                 code_bg: Color::Rgb(30, 41, 59),
